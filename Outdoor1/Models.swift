@@ -22,7 +22,7 @@ struct User: Identifiable, Codable {
 
 // MARK: - 路线模型
 struct Trail: Identifiable, Codable {
-    let id: UUID
+    let id: String // 改为String类型，兼容API返回的Int和UUID
     let name: String
     let description: String
     let locationText: String
@@ -33,11 +33,49 @@ struct Trail: Identifiable, Codable {
     let averageRating: Double
     let ratingCount: Int
     let isVerified: Bool
-    let createdByUserId: UUID?
-    let imageURLs: [String]
-    let tags: [String]
+    let createdByUserId: String? // 改为String类型，兼容API返回的Int和UUID
+    let imageURLs: [String]?
+    let tags: [String]?
+    let routeType: RouteType?
+    let tips: [String]?
+    let bestTimeToVisit: String?
+    let weatherInfo: WeatherInfo?
     
-    init(id: UUID = UUID(), name: String, description: String, locationText: String, lengthKm: Double, elevationGainM: Int, estimatedDurationMin: Int, difficulty: TrailDifficulty, averageRating: Double = 0.0, ratingCount: Int = 0, isVerified: Bool = false, createdByUserId: UUID? = nil, imageURLs: [String] = [], tags: [String] = []) {
+    // 自定义编码解码器，处理Int类型的ID
+    enum CodingKeys: String, CodingKey {
+        case id, name, description, locationText, lengthKm, elevationGainM, estimatedDurationMin, difficulty, averageRating, ratingCount, isVerified, createdByUserId, imageURLs, tags, routeType, tips, bestTimeToVisit, weatherInfo
+    }
+    
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        
+        // 处理ID字段，支持Int和String类型
+        if let intId = try? container.decode(Int.self, forKey: .id) {
+            id = String(intId)
+        } else {
+            id = try container.decode(String.self, forKey: .id)
+        }
+        
+        name = try container.decode(String.self, forKey: .name)
+        description = try container.decode(String.self, forKey: .description)
+        locationText = try container.decode(String.self, forKey: .locationText)
+        lengthKm = try container.decode(Double.self, forKey: .lengthKm)
+        elevationGainM = try container.decode(Int.self, forKey: .elevationGainM)
+        estimatedDurationMin = try container.decode(Int.self, forKey: .estimatedDurationMin)
+        difficulty = try container.decode(TrailDifficulty.self, forKey: .difficulty)
+        averageRating = try container.decode(Double.self, forKey: .averageRating)
+        ratingCount = try container.decode(Int.self, forKey: .ratingCount)
+        isVerified = try container.decode(Bool.self, forKey: .isVerified)
+        createdByUserId = try container.decodeIfPresent(String.self, forKey: .createdByUserId)
+        imageURLs = try container.decodeIfPresent([String].self, forKey: .imageURLs)
+        tags = try container.decodeIfPresent([String].self, forKey: .tags)
+        routeType = try container.decodeIfPresent(RouteType.self, forKey: .routeType)
+        tips = try container.decodeIfPresent([String].self, forKey: .tips)
+        bestTimeToVisit = try container.decodeIfPresent(String.self, forKey: .bestTimeToVisit)
+        weatherInfo = try container.decodeIfPresent(WeatherInfo.self, forKey: .weatherInfo)
+    }
+    
+    init(id: String = UUID().uuidString, name: String, description: String, locationText: String, lengthKm: Double, elevationGainM: Int, estimatedDurationMin: Int, difficulty: TrailDifficulty, averageRating: Double = 0.0, ratingCount: Int = 0, isVerified: Bool = false, createdByUserId: String? = nil, imageURLs: [String]? = nil, tags: [String]? = nil, routeType: RouteType? = nil, tips: [String]? = nil, bestTimeToVisit: String? = nil, weatherInfo: WeatherInfo? = nil) {
         self.id = id
         self.name = name
         self.description = description
@@ -52,7 +90,47 @@ struct Trail: Identifiable, Codable {
         self.createdByUserId = createdByUserId
         self.imageURLs = imageURLs
         self.tags = tags
+        self.routeType = routeType
+        self.tips = tips
+        self.bestTimeToVisit = bestTimeToVisit
+        self.weatherInfo = weatherInfo
     }
+}
+
+// MARK: - 路线类型枚举
+enum RouteType: String, CaseIterable, Codable {
+    case loop = "loop"
+    case outAndBack = "out_and_back"
+    case pointToPoint = "point_to_point"
+    
+    var displayName: String {
+        switch self {
+        case .loop: return "环形"
+        case .outAndBack: return "往返"
+        case .pointToPoint: return "点对点"
+        }
+    }
+}
+
+// MARK: - 天气信息模型
+struct WeatherInfo: Codable {
+    let currentTemperature: Double
+    let highTemperature: Double
+    let lowTemperature: Double
+    let humidity: Int
+    let condition: String
+    let sunrise: String
+    let sunset: String
+    let forecast: [DailyForecast]
+    let warning: String?
+}
+
+struct DailyForecast: Codable {
+    let date: String
+    let highTemp: Double
+    let lowTemp: Double
+    let condition: String
+    let icon: String
 }
 
 // MARK: - 路线难度枚举
@@ -111,8 +189,9 @@ struct Review: Identifiable, Codable {
     let activityDate: Date
     let createdAt: Date
     let user: User?
+    let extractedTags: [String]
     
-    init(id: UUID = UUID(), trailId: UUID, userId: UUID, rating: Int, comment: String? = nil, activityDate: Date = Date(), createdAt: Date = Date(), user: User? = nil) {
+    init(id: UUID = UUID(), trailId: UUID, userId: UUID, rating: Int, comment: String? = nil, activityDate: Date = Date(), createdAt: Date = Date(), user: User? = nil, extractedTags: [String] = []) {
         self.id = id
         self.trailId = trailId
         self.userId = userId
@@ -121,6 +200,7 @@ struct Review: Identifiable, Codable {
         self.activityDate = activityDate
         self.createdAt = createdAt
         self.user = user
+        self.extractedTags = extractedTags
     }
 }
 
