@@ -199,6 +199,27 @@ struct ReviewDetailView: View {
                     .foregroundColor(.primary)
             }
             
+            // 评价标签
+            if !review.extractedTags.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("评价标签")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 6) {
+                        ForEach(review.extractedTags, id: \.self) { tag in
+                            Text(tag)
+                                .font(.caption2)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color.blue.opacity(0.1))
+                                .foregroundColor(.blue)
+                                .cornerRadius(8)
+                        }
+                    }
+                }
+            }
+            
             // 查看用户活动按钮
             Button("查看\(review.user?.fullName ?? "用户")的活动") {
                 // 这里可以导航到用户活动页面
@@ -231,7 +252,12 @@ struct ReviewsView_Previews: PreviewProvider {
             estimatedDurationMin: 90,
             difficulty: .easy,
             averageRating: 4.5,
-            ratingCount: 128
+            ratingCount: 128,
+            imageURLs: ["trail1_image1", "trail1_image2"],
+            tags: ["红叶", "适合初学者"],
+            routeType: .loop,
+            tips: ["建议秋季前往"],
+            bestTimeToVisit: "10-11月"
         ))
         .environmentObject(DataService())
     }

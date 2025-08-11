@@ -49,7 +49,7 @@ struct MapDetailView: View {
                         
                         // 图层按钮
                         Button(action: {}) {
-                            Image(systemName: "layers")
+                            Image(systemName: "square.3.layers.3d")
                                 .font(.system(size: 16))
                                 .foregroundColor(.white)
                                 .padding(8)

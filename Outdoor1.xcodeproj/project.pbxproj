@@ -24,6 +24,7 @@
 		710491122E43B15400FB74F8 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 710491082E43B15400FB74F8 /* Models.swift */; };
 		710491132E43B15400FB74F8 /* TrailDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 710491092E43B15400FB74F8 /* TrailDetailView.swift */; };
 		710491142E43B15400FB74F8 /* CommunityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7104910A2E43B15400FB74F8 /* CommunityView.swift */; };
+		714901DB2E488A9500C15E45 /* ActivityDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 714901DA2E488A9500C15E45 /* ActivityDetailView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -64,6 +65,7 @@
 		710491082E43B15400FB74F8 /* Models.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		710491092E43B15400FB74F8 /* TrailDetailView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TrailDetailView.swift; sourceTree = "<group>"; };
 		7104910A2E43B15400FB74F8 /* CommunityView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CommunityView.swift; sourceTree = "<group>"; };
+		714901DA2E488A9500C15E45 /* ActivityDetailView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ActivityDetailView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -114,6 +116,7 @@
 		710490D42E43935F00FB74F8 /* Outdoor1 */ = {
 			isa = PBXGroup;
 			children = (
+				714901DA2E488A9500C15E45 /* ActivityDetailView.swift */,
 				7104910A2E43B15400FB74F8 /* CommunityView.swift */,
 				710491012E43B15400FB74F8 /* DataService.swift */,
 				710491032E43B15400FB74F8 /* ExploreView.swift */,
@@ -299,6 +302,7 @@
 				7104910D2E43B15400FB74F8 /* ExploreView.swift in Sources */,
 				710491132E43B15400FB74F8 /* TrailDetailView.swift in Sources */,
 				710491122E43B15400FB74F8 /* Models.swift in Sources */,
+				714901DB2E488A9500C15E45 /* ActivityDetailView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -49,7 +49,7 @@ struct TrailNavigationView: View {
                         
                         // 图层按钮
                         Button(action: {}) {
-                            Image(systemName: "layers")
+                            Image(systemName: "square.3.layers.3d")
                                 .font(.system(size: 16))
                                 .foregroundColor(.white)
                                 .padding(8)
@@ -92,13 +92,7 @@ struct TrailNavigationView: View {
         }
         .navigationTitle("导航")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: { showingTrailSelector = true }) {
-                    Image(systemName: "list.bullet")
-                }
-            }
-        }
+
         .sheet(isPresented: $showingTrailSelector) {
             TrailSelectorView(selectedTrail: $selectedTrail)
                 .environmentObject(dataService)

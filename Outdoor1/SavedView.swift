@@ -26,13 +26,7 @@ struct SavedView: View {
         }
         .navigationTitle("收藏")
         .navigationBarTitleDisplayMode(.large)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: {}) {
-                    Image(systemName: "plus.circle")
-                }
-            }
-        }
+
     }
 }
 

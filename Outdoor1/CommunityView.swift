@@ -2,46 +2,7 @@ import SwiftUI
 
 struct CommunityView: View {
     @EnvironmentObject var dataService: DataService
-    @State private var selectedTab = 0
     
-    var body: some View {
-        VStack(spacing: 0) {
-            // 分段控制器
-            Picker("", selection: $selectedTab) {
-                Text("动态").tag(0)
-                Text("热门").tag(1)
-                Text("附近").tag(2)
-            }
-            .pickerStyle(SegmentedPickerStyle())
-            .padding()
-            
-            // 内容区域
-            TabView(selection: $selectedTab) {
-                FeedView()
-                    .tag(0)
-                
-                PopularView()
-                    .tag(1)
-                
-                NearbyView()
-                    .tag(2)
-            }
-            .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
-        }
-        .navigationTitle("社区")
-        .navigationBarTitleDisplayMode(.large)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: {}) {
-                    Image(systemName: "plus.circle")
-                }
-            }
-        }
-    }
-}
-
-// MARK: - 动态页面
-struct FeedView: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 16) {
@@ -51,51 +12,66 @@ struct FeedView: View {
             }
             .padding()
         }
-    }
-}
-
-// MARK: - 热门页面
-struct PopularView: View {
-    @EnvironmentObject var dataService: DataService
-    
-    var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 16) {
-                ForEach(dataService.trails.sorted { $0.averageRating > $1.averageRating }) { trail in
-                    NavigationLink(destination: TrailDetailView(trail: trail)) {
-                        PopularTrailCardView(trail: trail)
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
-            }
-            .padding()
-        }
-    }
-}
-
-// MARK: - 附近页面
-struct NearbyView: View {
-    @EnvironmentObject var dataService: DataService
-    
-    var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 16) {
-                ForEach(dataService.trails) { trail in
-                    NavigationLink(destination: TrailDetailView(trail: trail)) {
-                        NearbyTrailCardView(trail: trail)
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
-            }
-            .padding()
-        }
+        .navigationTitle("社区")
+        .navigationBarTitleDisplayMode(.large)
     }
 }
 
 // MARK: - 活动卡片
 struct ActivityCardView: View {
+    @State private var currentImageIndex = 0
+    @State private var showingActivityDetail = false
+    
+    // Mock图片数据 - 徒步活动相关图片
+    let mockImages = [
+        "mountain.2.fill",      // 山景
+        "leaf.fill",            // 红叶
+        "camera.fill",          // 相机
+        "map.fill",             // 地图
+        "figure.walk"           // 徒步者
+    ]
+    
+    // Mock活动数据
+    let mockActivity = Activity(
+        id: UUID(),
+        userId: UUID(),
+        trailId: UUID(),
+        recordedPath: [
+            Coordinate(latitude: 39.9, longitude: 116.3),
+            Coordinate(latitude: 39.91, longitude: 116.31)
+        ],
+        startTime: Date(),
+        endTime: Date().addingTimeInterval(3600),
+        durationSeconds: 3600,
+        distanceKm: 5.23,
+        elevationGainM: 1591,
+        notes: "今天天气很好，红叶很美！",
+        privacyLevel: .public,
+        createdAt: Date()
+    )
+    
+    let mockUser = User(
+        username: "zhangsan",
+        fullName: "张三",
+        bio: "热爱徒步的户外爱好者",
+        location: "北京"
+    )
+    
+    let mockTrail = Trail(
+        id: "1",
+        name: "香山红叶观赏路线",
+        description: "香山公园内著名的红叶观赏路线，秋季景色绝佳。",
+        locationText: "北京市海淀区香山公园",
+        lengthKm: 5.23,
+        elevationGainM: 1591,
+        estimatedDurationMin: 238,
+        difficulty: .moderate,
+        averageRating: 4.8,
+        ratingCount: 156
+    )
+    
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             // 用户信息
             HStack {
                 Circle()
@@ -113,7 +89,7 @@ struct ActivityCardView: View {
                         .font(.subheadline)
                         .fontWeight(.medium)
                     
-                    Text("2小时前")
+                    Text("Jul 23")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -121,31 +97,174 @@ struct ActivityCardView: View {
                 Spacer()
                 
                 Button(action: {}) {
+                    Text("关注")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundColor(.blue)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Color.blue.opacity(0.1))
+                        .cornerRadius(16)
+                }
+                
+                Button(action: {}) {
                     Image(systemName: "ellipsis")
                         .foregroundColor(.secondary)
                 }
             }
             
-            // 活动内容
-            Text("刚刚完成了香山红叶观赏路线，风景真的很美！推荐大家去体验。")
-                .font(.body)
+            // 徒步活动图片轮播
+            ZStack(alignment: .topTrailing) {
+                // 图片轮播区域
+                TabView(selection: $currentImageIndex) {
+                    ForEach(0..<mockImages.count, id: \.self) { index in
+                        ZStack {
+                            // 图片背景 - 使用不同的颜色模拟不同的图片
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(getImageBackgroundColor(for: index))
+                                .frame(height: 240)
+                            
+                            // 图片内容 - 使用不同的图标模拟不同的图片
+                            VStack(spacing: 8) {
+                                Image(systemName: mockImages[index])
+                                    .font(.system(size: 50))
+                                    .foregroundColor(.white)
+                                
+                                Text(getImageDescription(for: index))
+                                    .font(.caption)
+                                    .foregroundColor(.white)
+                                    .fontWeight(.medium)
+                            }
+                        }
+                        .tag(index)
+                    }
+                }
+                .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
+                .frame(height: 240)
+                .onChange(of: currentImageIndex) { _ in
+                    // 图片切换时的处理
+                }
+                
+                // 分页指示器
+                HStack(spacing: 6) {
+                    ForEach(0..<mockImages.count, id: \.self) { index in
+                        Circle()
+                            .fill(currentImageIndex == index ? Color.white : Color.white.opacity(0.5))
+                            .frame(width: 6, height: 6)
+                    }
+                }
+                .padding(.top, 16)
+                .padding(.trailing, 16)
+                
+                // Recap按钮
+                Button(action: {}) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 12))
+                        Text("Recap")
+                            .font(.caption)
+                            .fontWeight(.medium)
+                    }
+                    .foregroundColor(.black)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(Color.white)
+                    .cornerRadius(16)
+                }
+                .padding(12)
+            }
             
-            // 活动图片
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.green.opacity(0.3))
-                .frame(height: 200)
-                .overlay(
-                    Image(systemName: "mountain.2")
-                        .font(.system(size: 40))
-                        .foregroundColor(.green)
-                )
+            // 图片计数器
+            HStack {
+                Text("\(currentImageIndex + 1)/\(mockImages.count)")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                
+                Spacer()
+            }
+            .padding(.horizontal, 4)
+            
+            // 路线信息
+            VStack(alignment: .leading, spacing: 8) {
+                Text("香山红叶观赏路线")
+                    .font(.headline)
+                    .fontWeight(.semibold)
+                
+                HStack {
+                    Text("香山")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                    
+                    Text("•")
+                        .foregroundColor(.secondary)
+                    
+                    Text("红叶观赏区")
+                        .font(.subheadline)
+                        .foregroundColor(.blue)
+                        .underline()
+                }
+            }
+            
+            // 徒步统计
+            HStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("距离")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text("5.23 km")
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                }
+                
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("爬升")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text("1591 m")
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                }
+                
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("时长")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Text("3h 58m")
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                }
+                
+                Spacer()
+                
+                Button(action: {}) {
+                    Image(systemName: "chevron.down")
+                        .foregroundColor(.secondary)
+                }
+            }
+            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .background(Color(.systemGray6))
+            .cornerRadius(8)
+            
+            // 评分
+            HStack {
+                HStack(spacing: 2) {
+                    ForEach(0..<5) { index in
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 14))
+                            .foregroundColor(.yellow)
+                    }
+                }
+                
+                Spacer()
+            }
             
             // 互动按钮
             HStack(spacing: 20) {
                 Button(action: {}) {
                     HStack(spacing: 4) {
                         Image(systemName: "heart")
-                        Text("点赞")
+                        Text("1 点赞")
                     }
                     .font(.subheadline)
                     .foregroundColor(.secondary)
@@ -160,169 +279,56 @@ struct ActivityCardView: View {
                     .foregroundColor(.secondary)
                 }
                 
-                Button(action: {}) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "square.and.arrow.up")
-                        Text("分享")
-                    }
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                }
-                
                 Spacer()
             }
         }
         .padding()
         .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
-    }
-}
-
-// MARK: - 热门路线卡片
-struct PopularTrailCardView: View {
-    let trail: Trail
-    
-    var body: some View {
-        HStack(spacing: 12) {
-            // 路线图片
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.green.opacity(0.3))
-                .frame(width: 80, height: 80)
-                .overlay(
-                    Image(systemName: "mountain.2")
-                        .font(.system(size: 30))
-                        .foregroundColor(.green)
+        .cornerRadius(16)
+        .shadow(color: .black.opacity(0.08), radius: 4, x: 0, y: 2)
+        .onTapGesture {
+            showingActivityDetail = true
+        }
+        .sheet(isPresented: $showingActivityDetail) {
+            NavigationView {
+                ActivityDetailView(
+                    activity: mockActivity,
+                    user: mockUser,
+                    trail: mockTrail
                 )
-            
-            VStack(alignment: .leading, spacing: 4) {
-                Text(trail.name)
-                    .font(.headline)
-                    .fontWeight(.medium)
-                
-                Text(trail.locationText)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                
-                HStack {
-                    HStack(spacing: 2) {
-                        Image(systemName: "star.fill")
-                            .font(.system(size: 12))
-                            .foregroundColor(.yellow)
-                        Text(String(format: "%.1f", trail.averageRating))
-                            .font(.caption)
-                    }
-                    
-                    Text("•")
-                        .foregroundColor(.secondary)
-                    
-                    Text(trail.difficulty.displayName)
-                        .font(.caption)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(difficultyColor.opacity(0.2))
-                        .foregroundColor(difficultyColor)
-                        .cornerRadius(4)
-                    
-                    Text("•")
-                        .foregroundColor(.secondary)
-                    
-                    Text(String(format: "%.1f公里", trail.lengthKm))
-                        .font(.caption)
-                }
-            }
-            
-            Spacer()
-            
-            VStack {
-                Text("🔥")
-                    .font(.title2)
-                Text("热门")
-                    .font(.caption)
-                    .foregroundColor(.orange)
             }
         }
-        .padding()
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.blue.opacity(0.3), lineWidth: 1)
+                .opacity(showingActivityDetail ? 0.5 : 0)
+        )
+        .scaleEffect(showingActivityDetail ? 0.98 : 1.0)
+        .animation(.easeInOut(duration: 0.1), value: showingActivityDetail)
     }
     
-    private var difficultyColor: Color {
-        switch trail.difficulty {
-        case .easy: return .green
-        case .moderate: return .orange
-        case .hard: return .red
-        }
-    }
-}
-
-// MARK: - 附近路线卡片
-struct NearbyTrailCardView: View {
-    let trail: Trail
-    
-    var body: some View {
-        HStack(spacing: 12) {
-            // 路线图片
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.blue.opacity(0.3))
-                .frame(width: 80, height: 80)
-                .overlay(
-                    Image(systemName: "location")
-                        .font(.system(size: 30))
-                        .foregroundColor(.blue)
-                )
-            
-            VStack(alignment: .leading, spacing: 4) {
-                Text(trail.name)
-                    .font(.headline)
-                    .fontWeight(.medium)
-                
-                Text(trail.locationText)
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                
-                HStack {
-                    Text("距离: 2.5公里")
-                        .font(.caption)
-                        .foregroundColor(.blue)
-                    
-                    Text("•")
-                        .foregroundColor(.secondary)
-                    
-                    Text(trail.difficulty.displayName)
-                        .font(.caption)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(difficultyColor.opacity(0.2))
-                        .foregroundColor(difficultyColor)
-                        .cornerRadius(4)
-                }
-            }
-            
-            Spacer()
-            
-            VStack {
-                Image(systemName: "location.fill")
-                    .font(.title2)
-                    .foregroundColor(.blue)
-                Text("附近")
-                    .font(.caption)
-                    .foregroundColor(.blue)
-            }
-        }
-        .padding()
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
-        .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
+    // 获取图片背景颜色
+    private func getImageBackgroundColor(for index: Int) -> Color {
+        let colors: [Color] = [
+            .green.opacity(0.8),      // 山景 - 绿色
+            .orange.opacity(0.8),     // 红叶 - 橙色
+            .blue.opacity(0.8),       // 相机 - 蓝色
+            .purple.opacity(0.8),     // 地图 - 紫色
+            .teal.opacity(0.8)        // 徒步者 - 青色
+        ]
+        return colors[index % colors.count]
     }
     
-    private var difficultyColor: Color {
-        switch trail.difficulty {
-        case .easy: return .green
-        case .moderate: return .orange
-        case .hard: return .red
-        }
+    // 获取图片描述
+    private func getImageDescription(for index: Int) -> String {
+        let descriptions = [
+            "山景风光",
+            "红叶美景",
+            "徒步记录",
+            "路线地图",
+            "徒步体验"
+        ]
+        return descriptions[index % descriptions.count]
     }
 }
 

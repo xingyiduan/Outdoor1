@@ -89,7 +89,7 @@ class DataService: ObservableObject {
     
         // MARK: - 网络请求实现
     private func fetchNearbyTrailsFromAPI(latitude: Double, longitude: Double, radius: Int = 50, limit: Int = 20) async throws -> [Trail] {
-        let baseURL = "http://172.20.10.2:8080"
+        let baseURL = "http://116.62.32.193:8080"
         let urlString = "\(baseURL)/api/trails/nearby?latitude=\(latitude)&longitude=\(longitude)&radius=\(radius)&limit=\(limit)"
         
         print("正在请求API: \(urlString)")
@@ -485,17 +485,61 @@ enum NetworkError: Error, LocalizedError {
     // MARK: - 测试API响应格式
     func testAPIResponse() async {
         print("开始测试API响应格式...")
+        print("测试URL: http://116.62.32.193:8080/api/trails/nearby?latitude=31.2397&longitude=121.4998&radius=50&limit=20")
         
         do {
             let testTrails = try await fetchNearbyTrailsFromAPI(
                 latitude: 31.2397,
                 longitude: 121.4998,
-                radius: 10,
-                limit: 5
+                radius: 50,
+                limit: 20
             )
-            print("API测试成功，获取到 \(testTrails.count) 条路线")
+            print("✅ API测试成功，获取到 \(testTrails.count) 条路线")
+            
+            // 打印第一条路线的详细信息以验证数据解析
+            if let firstTrail = testTrails.first {
+                print("📋 第一条路线信息:")
+                print("  ID: \(firstTrail.id)")
+                print("  名称: \(firstTrail.name)")
+                print("  描述: \(firstTrail.description)")
+                print("  位置: \(firstTrail.locationText)")
+                print("  长度: \(firstTrail.lengthKm) km")
+                print("  海拔: \(firstTrail.elevationGainM) m")
+                print("  难度: \(firstTrail.difficulty.rawValue)")
+                print("  评分: \(firstTrail.averageRating)")
+                print("  评价数: \(firstTrail.ratingCount)")
+                print("  已验证: \(firstTrail.isVerified)")
+                print("  图片URLs: \(firstTrail.imageURLs?.count ?? 0) 张")
+                print("  标签: \(firstTrail.tags?.joined(separator: ", ") ?? "无")")
+                print("  路线类型: \(firstTrail.routeType?.displayName ?? "未指定")")
+                print("  贴士: \(firstTrail.tips?.joined(separator: ", ") ?? "无")")
+                print("  最佳时间: \(firstTrail.bestTimeToVisit ?? "未指定")")
+            }
+            
+            // 验证数据完整性
+            print("\n🔍 数据完整性检查:")
+            var validCount = 0
+            var invalidCount = 0
+            
+            for (index, trail) in testTrails.enumerated() {
+                if trail.name.isEmpty || trail.description.isEmpty || trail.locationText.isEmpty {
+                    print("  ❌ 路线 \(index + 1): 缺少必要信息")
+                    invalidCount += 1
+                } else {
+                    validCount += 1
+                }
+            }
+            
+            print("  ✅ 有效路线: \(validCount)")
+            print("  ❌ 无效路线: \(invalidCount)")
+            print("  📊 总路线数: \(testTrails.count)")
+            
         } catch {
-            print("API测试失败: \(error)")
+            print("❌ API测试失败: \(error)")
+            if let networkError = error as? NetworkError {
+                print("网络错误类型: \(networkError)")
+                print("错误描述: \(networkError.localizedDescription)")
+            }
         }
     }
     

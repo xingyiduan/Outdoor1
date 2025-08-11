@@ -3,15 +3,10 @@ import SwiftUI
 struct ExploreView: View {
     @EnvironmentObject var dataService: DataService
     @State private var searchText = ""
-    @State private var selectedDifficulty: TrailDifficulty?
-    @State private var showingFilters = false
+    @State private var selectedFilters: Set<TrailFilter> = [.nearby]
     
     var filteredTrails: [Trail] {
-        var trails = dataService.searchTrails(query: searchText)
-        if let difficulty = selectedDifficulty {
-            trails = trails.filter { $0.difficulty == difficulty }
-        }
-        return trails
+        return dataService.searchAndFilterTrails(query: searchText, filters: selectedFilters)
     }
     
     var body: some View {
@@ -21,37 +16,217 @@ struct ExploreView: View {
                 .padding(.horizontal)
                 .padding(.top, 8)
             
-            // 筛选按钮
-            FilterButtons(selectedDifficulty: $selectedDifficulty)
+            // 筛选器
+            FilterBar(selectedFilters: $selectedFilters)
                 .padding(.horizontal)
-                .padding(.top, 8)
+                .padding(.top, 12)
             
             // 路线列表
-            ScrollView {
-                LazyVStack(spacing: 16) {
-                    ForEach(filteredTrails) { trail in
-                        NavigationLink(destination: TrailDetailView(trail: trail)) {
-                            TrailCardView(trail: trail)
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                    }
+            if dataService.isLoading {
+                VStack {
+                    ProgressView("正在加载附近路线...")
+                        .padding()
+                    Spacer()
                 }
-                .padding(.horizontal)
-                .padding(.top, 16)
+            } else if let errorMessage = dataService.errorMessage {
+                VStack {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 40))
+                        .foregroundColor(.orange)
+                        .padding()
+                    
+                    Text("加载失败")
+                        .font(.headline)
+                        .padding(.bottom, 4)
+                    
+                    Text(errorMessage)
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
+                    
+                    Button("重试") {
+                        Task {
+                            await dataService.fetchNearbyTrails()
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.top)
+                    
+                    Spacer()
+                }
+            } else if filteredTrails.isEmpty {
+                VStack {
+                    Image(systemName: "mountain.2")
+                        .font(.system(size: 40))
+                        .foregroundColor(.gray)
+                        .padding()
+                    
+                    Text("暂无路线")
+                        .font(.headline)
+                        .padding(.bottom, 4)
+                    
+                    Text("附近暂时没有可用的徒步路线")
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
+                    
+                    Spacer()
+                }
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 16) {
+                        ForEach(filteredTrails) { trail in
+                            NavigationLink(destination: TrailDetailView(trail: trail)) {
+                                TrailCardView(trail: trail)
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            .scaleEffect(1.0)
+                            .animation(.easeInOut(duration: 0.1), value: true)
+                        }
+                    }
+                    .padding(.horizontal)
+                    .padding(.top, 16)
+                }
             }
         }
         .navigationTitle("发现路线")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: { showingFilters.toggle() }) {
-                    Image(systemName: "line.3.horizontal.decrease.circle")
+                Button("测试API") {
+                    Task {
+                        await dataService.testAPIResponse()
+                    }
+                }
+                .font(.caption)
+                .foregroundColor(.blue)
+            }
+        }
+        .onAppear {
+            // 页面加载时获取附近路线
+            if selectedFilters.contains(.nearby) {
+                Task {
+                    await dataService.fetchNearbyTrails()
                 }
             }
         }
-        .sheet(isPresented: $showingFilters) {
-            FilterView(selectedDifficulty: $selectedDifficulty)
+        .onChange(of: selectedFilters) { newFilters in
+            // 当筛选器变化时，如果选中了"附近"，重新获取数据
+            if newFilters.contains(.nearby) {
+                Task {
+                    await dataService.fetchNearbyTrails()
+                }
+            }
         }
+    }
+}
+
+// MARK: - 筛选器枚举
+enum TrailFilter: String, CaseIterable {
+    case nearby = "nearby"
+    case familyFriendly = "family_friendly"
+    case dogFriendly = "dog_friendly"
+    case lakeside = "lakeside"
+    case park = "park"
+    case mountain = "mountain"
+    case forest = "forest"
+    case waterfall = "waterfall"
+    
+    var displayName: String {
+        switch self {
+        case .nearby: return "附近"
+        case .familyFriendly: return "亲子友好"
+        case .dogFriendly: return "狗狗友好"
+        case .lakeside: return "湖边"
+        case .park: return "公园"
+        case .mountain: return "山地"
+        case .forest: return "森林"
+        case .waterfall: return "瀑布"
+        }
+    }
+    
+    var icon: String {
+        switch self {
+        case .nearby: return "location.circle.fill"
+        case .familyFriendly: return "person.2.fill"
+        case .dogFriendly: return "pawprint.fill"
+        case .lakeside: return "drop.fill"
+        case .park: return "leaf.fill"
+        case .mountain: return "mountain.2.fill"
+        case .forest: return "tree.fill"
+        case .waterfall: return "water.waves"
+        }
+    }
+    
+    var color: Color {
+        switch self {
+        case .nearby: return .blue
+        case .familyFriendly: return .green
+        case .dogFriendly: return .orange
+        case .lakeside: return .cyan
+        case .park: return .mint
+        case .mountain: return .brown
+        case .forest: return .green
+        case .waterfall: return .blue
+        }
+    }
+}
+
+// MARK: - 筛选器组件
+struct FilterBar: View {
+    @Binding var selectedFilters: Set<TrailFilter>
+    
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(TrailFilter.allCases, id: \.self) { filter in
+                    FilterButton(
+                        filter: filter,
+                        isSelected: selectedFilters.contains(filter)
+                    ) {
+                        if selectedFilters.contains(filter) {
+                            selectedFilters.remove(filter)
+                        } else {
+                            selectedFilters.insert(filter)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 4)
+        }
+    }
+}
+
+// MARK: - 筛选按钮组件
+struct FilterButton: View {
+    let filter: TrailFilter
+    let isSelected: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: filter.icon)
+                    .font(.system(size: 14, weight: .medium))
+                
+                Text(filter.displayName)
+                    .font(.system(size: 14, weight: .medium))
+            }
+            .foregroundColor(isSelected ? .white : filter.color)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(isSelected ? filter.color : filter.color.opacity(0.1))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 20)
+                    .stroke(filter.color, lineWidth: isSelected ? 0 : 1)
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
     }
 }
 
@@ -81,49 +256,10 @@ struct SearchBar: View {
     }
 }
 
-// MARK: - 筛选按钮组件
-struct FilterButtons: View {
-    @Binding var selectedDifficulty: TrailDifficulty?
-    
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                FilterButton(title: "附近", isSelected: selectedDifficulty == nil) {
-                    selectedDifficulty = nil
-                }
-                
-                ForEach(TrailDifficulty.allCases, id: \.self) { difficulty in
-                    FilterButton(title: difficulty.displayName, isSelected: selectedDifficulty == difficulty) {
-                        selectedDifficulty = difficulty
-                    }
-                }
-            }
-            .padding(.horizontal)
-        }
-    }
-}
-
-struct FilterButton: View {
-    let title: String
-    let isSelected: Bool
-    let action: () -> Void
-    
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 14, weight: .medium))
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .background(isSelected ? Color.green : Color(.systemGray6))
-                .foregroundColor(isSelected ? .white : .primary)
-                .cornerRadius(20)
-        }
-    }
-}
-
 // MARK: - 路线卡片组件
 struct TrailCardView: View {
     let trail: Trail
+    @State private var isPressed = false
     
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -183,6 +319,20 @@ struct TrailCardView: View {
                     Text("•")
                         .foregroundColor(.secondary)
                     
+                    // 路线类型
+                    if let routeType = trail.routeType {
+                        Text(routeType.displayName)
+                            .font(.caption)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color.blue.opacity(0.2))
+                            .foregroundColor(.blue)
+                            .cornerRadius(4)
+                    }
+                    
+                    Text("•")
+                        .foregroundColor(.secondary)
+                    
                     // 距离
                     Text(String(format: "%.1f公里", trail.lengthKm))
                         .font(.caption)
@@ -213,6 +363,9 @@ struct TrailCardView: View {
         .background(Color(.systemBackground))
         .cornerRadius(12)
         .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
+        .scaleEffect(isPressed ? 0.98 : 1.0)
+        .opacity(isPressed ? 0.9 : 1.0)
+        .animation(.easeInOut(duration: 0.1), value: isPressed)
     }
     
     private var difficultyColor: Color {
@@ -234,58 +387,11 @@ struct TrailCardView: View {
     }
 }
 
-// MARK: - 筛选视图
-struct FilterView: View {
-    @Binding var selectedDifficulty: TrailDifficulty?
-    @Environment(\.presentationMode) var presentationMode
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text("筛选条件")
-                .font(.title2)
-                .fontWeight(.bold)
-            
-            VStack(alignment: .leading, spacing: 12) {
-                Text("难度等级")
-                    .font(.headline)
-                
-                ForEach(TrailDifficulty.allCases, id: \.self) { difficulty in
-                    Button(action: {
-                        selectedDifficulty = difficulty
-                        presentationMode.wrappedValue.dismiss()
-                    }) {
-                        HStack {
-                            Text(difficulty.displayName)
-                            Spacer()
-                            if selectedDifficulty == difficulty {
-                                Image(systemName: "checkmark")
-                                    .foregroundColor(.green)
-                            }
-                        }
-                        .padding(.vertical, 8)
-                    }
-                    .foregroundColor(.primary)
-                }
-            }
-            
-            Spacer()
-        }
-        .padding()
-        .navigationTitle("筛选")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button("完成") {
-                    presentationMode.wrappedValue.dismiss()
-                }
-            }
-        }
-    }
-}
-
 struct ExploreView_Previews: PreviewProvider {
     static var previews: some View {
-        ExploreView()
-            .environmentObject(DataService())
+        NavigationView {
+            ExploreView()
+                .environmentObject(DataService())
+        }
     }
 } 
