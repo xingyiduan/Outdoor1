@@ -94,22 +94,12 @@ struct ExploreView: View {
         .navigationTitle("发现路线")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button("测试API") {
-                    Task {
-                        await dataService.testAPIResponse()
-                    }
-                }
-                .font(.caption)
-                .foregroundColor(.blue)
-            }
+            // 已移除测试API按钮
         }
         .onAppear {
-            // 页面加载时获取附近路线
-            if selectedFilters.contains(.nearby) {
-                Task {
-                    await dataService.fetchNearbyTrails()
-                }
+            // 页面加载时自动获取附近路线，不依赖筛选器选择
+            Task {
+                await dataService.fetchNearbyTrails()
             }
         }
         .onChange(of: selectedFilters) { newFilters in
@@ -265,14 +255,33 @@ struct TrailCardView: View {
         VStack(alignment: .leading, spacing: 0) {
             // 路线图片
             ZStack(alignment: .bottomTrailing) {
-                Rectangle()
-                    .fill(Color.green.opacity(0.3))
+                if let imageURLs = trail.imageURLs, !imageURLs.isEmpty {
+                    // 显示实际图片
+                    AsyncImage(url: URL(string: imageURLs[0])) { image in
+                        image
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                    } placeholder: {
+                        Rectangle()
+                            .fill(Color.green.opacity(0.3))
+                            .overlay(
+                                ProgressView()
+                                    .progressViewStyle(CircularProgressViewStyle(tint: .green))
+                            )
+                    }
                     .frame(height: 200)
-                    .overlay(
-                        Image(systemName: "mountain.2")
-                            .font(.system(size: 40))
-                            .foregroundColor(.green)
-                    )
+                    .clipped()
+                } else {
+                    // 显示占位符
+                    Rectangle()
+                        .fill(Color.green.opacity(0.3))
+                        .frame(height: 200)
+                        .overlay(
+                            Image(systemName: "mountain.2")
+                                .font(.system(size: 40))
+                                .foregroundColor(.green)
+                        )
+                }
                 
                 // 地图图标
                 Image(systemName: "map")

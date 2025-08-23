@@ -35,7 +35,7 @@ struct ActivityCardView: View {
     let mockActivity = Activity(
         id: UUID(),
         userId: UUID(),
-        trailId: UUID(),
+        trailId: "mock_trail_1",  // 修复：改为String类型
         recordedPath: [
             Coordinate(latitude: 39.9, longitude: 116.3),
             Coordinate(latitude: 39.91, longitude: 116.31)

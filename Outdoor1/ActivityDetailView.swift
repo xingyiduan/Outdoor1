@@ -21,7 +21,7 @@ struct ActivityDetailView: View {
     let mockReviews = [
         Review(
             id: UUID(),
-            trailId: UUID(),
+            trailId: "mock_trail_1",  // 修复：改为String类型
             userId: UUID(),
             rating: 5,
             comment: "景色非常美，路线规划得很好，强烈推荐！",
@@ -32,7 +32,7 @@ struct ActivityDetailView: View {
         ),
         Review(
             id: UUID(),
-            trailId: UUID(),
+            trailId: "mock_trail_2",  // 修复：改为String类型
             userId: UUID(),
             rating: 4,
             comment: "整体不错，就是有些路段比较陡峭，需要注意安全。",

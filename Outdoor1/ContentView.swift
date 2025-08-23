@@ -27,11 +27,11 @@ struct ContentView: View {
                         Text("社区")
                     }
                 
-                // 导航页面
-                TrailNavigationView()
+                // 地图页面
+                TrailMapView()
                     .tabItem {
-                        Image(systemName: "location")
-                        Text("导航")
+                        Image(systemName: "map")
+                        Text("地图")
                     }
                 
                 // 收藏页面

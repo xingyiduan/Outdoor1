@@ -29,13 +29,45 @@ struct ReviewsView: View {
             
             // 评价列表
             ScrollView {
-                LazyVStack(spacing: 16) {
-                    ForEach(filteredReviews) { review in
-                        ReviewDetailView(review: review)
+                if dataService.isReviewsLoading {
+                    // 加载状态
+                    VStack(spacing: 16) {
+                        ProgressView("正在加载评价...")
+                            .padding()
+                        
+                        Text("正在从服务器获取最新评价数据")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.top, 50)
+                } else if filteredReviews.isEmpty {
+                    // 空状态
+                    VStack(spacing: 16) {
+                        Image(systemName: "message")
+                            .font(.system(size: 50))
+                            .foregroundColor(.secondary)
+                        
+                        Text("暂无评价")
+                            .font(.headline)
+                            .foregroundColor(.secondary)
+                        
+                        Text("成为第一个评价这条路线的人吧！")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.top, 50)
+                } else {
+                    // 评价列表
+                    LazyVStack(spacing: 16) {
+                        ForEach(filteredReviews) { review in
+                            ReviewDetailView(review: review)
+                        }
+                    }
+                    .padding(.horizontal)
+                    .padding(.top, 16)
                 }
-                .padding(.horizontal)
-                .padding(.top, 16)
             }
         }
         .navigationTitle("路线评价")
@@ -45,6 +77,12 @@ struct ReviewsView: View {
                 Button("关闭") {
                     presentationMode.wrappedValue.dismiss()
                 }
+            }
+        }
+        .onAppear {
+            // 页面加载时获取路线的评价数据
+            Task {
+                await dataService.fetchTrailReviews(trailId: trail.id)
             }
         }
     }
@@ -222,7 +260,7 @@ struct ReviewDetailView: View {
             
             // 查看用户活动按钮
             Button("查看\(review.user?.fullName ?? "用户")的活动") {
-                // 这里可以导航到用户活动页面
+                // 这里可以跳转到用户活动页面
             }
             .font(.subheadline)
             .foregroundColor(.green)

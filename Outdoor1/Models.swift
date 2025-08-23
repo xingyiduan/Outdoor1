@@ -40,10 +40,12 @@ struct Trail: Identifiable, Codable {
     let tips: [String]?
     let bestTimeToVisit: String?
     let weatherInfo: WeatherInfo?
+    let gpxInfo: TrailGPXInfo? // GPX轨迹信息
+    let gpxTrackPoints: [GPXTrackPoint]? // GPX轨迹点数据
     
     // 自定义编码解码器，处理Int类型的ID
     enum CodingKeys: String, CodingKey {
-        case id, name, description, locationText, lengthKm, elevationGainM, estimatedDurationMin, difficulty, averageRating, ratingCount, isVerified, createdByUserId, imageURLs, tags, routeType, tips, bestTimeToVisit, weatherInfo
+        case id, name, description, locationText, lengthKm, elevationGainM, estimatedDurationMin, difficulty, averageRating, ratingCount, isVerified, createdByUserId, imageURLs, tags, routeType, tips, bestTimeToVisit, weatherInfo, gpxInfo, gpxTrackPoints
     }
     
     init(from decoder: Decoder) throws {
@@ -73,9 +75,11 @@ struct Trail: Identifiable, Codable {
         tips = try container.decodeIfPresent([String].self, forKey: .tips)
         bestTimeToVisit = try container.decodeIfPresent(String.self, forKey: .bestTimeToVisit)
         weatherInfo = try container.decodeIfPresent(WeatherInfo.self, forKey: .weatherInfo)
+        gpxInfo = try container.decodeIfPresent(TrailGPXInfo.self, forKey: .gpxInfo)
+        gpxTrackPoints = try container.decodeIfPresent([GPXTrackPoint].self, forKey: .gpxTrackPoints)
     }
     
-    init(id: String = UUID().uuidString, name: String, description: String, locationText: String, lengthKm: Double, elevationGainM: Int, estimatedDurationMin: Int, difficulty: TrailDifficulty, averageRating: Double = 0.0, ratingCount: Int = 0, isVerified: Bool = false, createdByUserId: String? = nil, imageURLs: [String]? = nil, tags: [String]? = nil, routeType: RouteType? = nil, tips: [String]? = nil, bestTimeToVisit: String? = nil, weatherInfo: WeatherInfo? = nil) {
+    init(id: String = UUID().uuidString, name: String, description: String, locationText: String, lengthKm: Double, elevationGainM: Int, estimatedDurationMin: Int, difficulty: TrailDifficulty, averageRating: Double = 0.0, ratingCount: Int = 0, isVerified: Bool = false, createdByUserId: String? = nil, imageURLs: [String]? = nil, tags: [String]? = nil, routeType: RouteType? = nil, tips: [String]? = nil, bestTimeToVisit: String? = nil, weatherInfo: WeatherInfo? = nil, gpxInfo: TrailGPXInfo? = nil, gpxTrackPoints: [GPXTrackPoint]? = nil) {
         self.id = id
         self.name = name
         self.description = description
@@ -94,6 +98,8 @@ struct Trail: Identifiable, Codable {
         self.tips = tips
         self.bestTimeToVisit = bestTimeToVisit
         self.weatherInfo = weatherInfo
+        self.gpxInfo = gpxInfo
+        self.gpxTrackPoints = gpxTrackPoints
     }
 }
 
@@ -158,7 +164,7 @@ enum TrailDifficulty: String, CaseIterable, Codable {
 
 // MARK: - 路线地理数据
 struct TrailGeometry: Codable {
-    let trailId: UUID
+    let trailId: String  // 改为String类型，保持与Review模型一致
     let routeLine: [Coordinate]
     let startPoint: Coordinate
     let waypoints: [Waypoint]
@@ -182,7 +188,7 @@ struct Waypoint: Codable {
 // MARK: - 评价模型
 struct Review: Identifiable, Codable {
     let id: UUID
-    let trailId: UUID
+    let trailId: String  // 改为String类型，兼容API返回的Int和UUID
     let userId: UUID
     let rating: Int
     let comment: String?
@@ -191,7 +197,7 @@ struct Review: Identifiable, Codable {
     let user: User?
     let extractedTags: [String]
     
-    init(id: UUID = UUID(), trailId: UUID, userId: UUID, rating: Int, comment: String? = nil, activityDate: Date = Date(), createdAt: Date = Date(), user: User? = nil, extractedTags: [String] = []) {
+    init(id: UUID = UUID(), trailId: String, userId: UUID, rating: Int, comment: String? = nil, activityDate: Date = Date(), createdAt: Date = Date(), user: User? = nil, extractedTags: [String] = []) {
         self.id = id
         self.trailId = trailId
         self.userId = userId
@@ -207,7 +213,7 @@ struct Review: Identifiable, Codable {
 // MARK: - 照片模型
 struct Photo: Identifiable, Codable {
     let id: UUID
-    let trailId: UUID
+    let trailId: String  // 改为String类型，保持与Review模型一致
     let userId: UUID
     let url: String
     let caption: String?
@@ -218,7 +224,7 @@ struct Photo: Identifiable, Codable {
 struct Activity: Identifiable, Codable {
     let id: UUID
     let userId: UUID
-    let trailId: UUID?
+    let trailId: String?  // 改为String类型，保持一致性
     let recordedPath: [Coordinate]
     let startTime: Date
     let endTime: Date
@@ -252,4 +258,62 @@ struct List: Identifiable, Codable {
     let description: String?
     let isPublic: Bool
     let createdAt: Date
+} 
+
+// MARK: - GPX轨迹相关模型
+struct TrailGPXInfo: Codable {
+    let id: Int
+    let fileName: String
+    let originalFileName: String
+    let description: String
+    let fileSize: Int
+    let downloadUrl: String
+    let uploadedAt: String
+    let uploadedBy: String
+}
+
+struct TrailGPXDownload: Codable {
+    let trailId: Int
+    let trailName: String
+    let fileName: String
+    let originalFileName: String
+    let downloadUrl: String
+    let fileSize: Int
+    let description: String
+    let uploadedAt: String
+    let uploadedBy: String
+}
+
+struct BatchGPXResponse: Codable {
+    let trails: [TrailGPXDownload]
+}
+
+// MARK: - GPX轨迹点模型
+struct GPXTrackPoint: Codable {
+    let latitude: Double
+    let longitude: Double
+    let elevation: Double?
+    let timestamp: String?
+    
+    var coordinate: CLLocationCoordinate2D {
+        CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+}
+
+struct GPXTrack: Codable {
+    let name: String
+    let description: String?
+    let trackPoints: [GPXTrackPoint]
+}
+
+struct GPXFile: Codable {
+    let metadata: GPXMetadata
+    let tracks: [GPXTrack]
+}
+
+struct GPXMetadata: Codable {
+    let name: String?
+    let description: String?
+    let author: String?
+    let time: String?
 } 

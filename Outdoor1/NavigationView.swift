@@ -1,7 +1,7 @@
 import SwiftUI
 import MapKit
 
-struct TrailNavigationView: View {
+struct TrailMapView: View {
     @EnvironmentObject var dataService: DataService
     @State private var region = MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 39.9042, longitude: 116.4074),
@@ -80,7 +80,7 @@ struct TrailNavigationView: View {
                 }
             )
             
-            // 导航控制面板
+            // 地图控制面板
             if selectedTrail != nil {
                 NavigationControlPanel(
                     trail: selectedTrail!,
@@ -90,7 +90,7 @@ struct TrailNavigationView: View {
                 )
             }
         }
-        .navigationTitle("导航")
+        .navigationTitle("地图")
         .navigationBarTitleDisplayMode(.inline)
 
         .sheet(isPresented: $showingTrailSelector) {
@@ -101,16 +101,16 @@ struct TrailNavigationView: View {
     
     private func startNavigation() {
         isRecording = true
-        // 开始记录导航
+        // 开始记录轨迹
     }
     
     private func stopNavigation() {
         isRecording = false
-        // 停止记录导航
+        // 停止记录轨迹
     }
 }
 
-// MARK: - 导航控制面板
+// MARK: - 地图控制面板
 struct NavigationControlPanel: View {
     let trail: Trail
     @Binding var isRecording: Bool
@@ -146,7 +146,7 @@ struct NavigationControlPanel: View {
                 .foregroundColor(.red)
             }
             
-            // 导航按钮
+            // 地图按钮
             Button(action: {
                 if isRecording {
                     onStop()
@@ -157,7 +157,7 @@ struct NavigationControlPanel: View {
                 HStack {
                     Image(systemName: isRecording ? "stop.circle.fill" : "play.circle.fill")
                         .font(.system(size: 24))
-                    Text(isRecording ? "停止导航" : "开始导航")
+                    Text(isRecording ? "停止记录" : "开始记录")
                         .fontWeight(.medium)
                 }
                 .frame(maxWidth: .infinity)
@@ -292,9 +292,9 @@ struct TrailSelectorView: View {
     }
 }
 
-struct TrailNavigationView_Previews: PreviewProvider {
+struct TrailMapView_Previews: PreviewProvider {
     static var previews: some View {
-        TrailNavigationView()
+        TrailMapView()
             .environmentObject(DataService())
     }
 }

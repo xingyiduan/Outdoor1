@@ -260,7 +260,7 @@ struct TrailJournalView: View {
                     
                     // 文字说明
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("开始导航后，你可以查看")
+                        Text("开始记录轨迹后，你可以查看")
                             .font(.subheadline)
                             .fontWeight(.medium)
                             .foregroundColor(.primary)

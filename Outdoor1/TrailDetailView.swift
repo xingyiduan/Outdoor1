@@ -185,6 +185,22 @@ struct TrailDetailView: View {
             MapDetailView(trail: trail)
                 .environmentObject(dataService)
         }
+        .onAppear {
+            // 页面加载时获取路线的评价数据和GPX轨迹信息
+            Task {
+                await dataService.fetchTrailReviews(trailId: trail.id)
+                // 获取GPX轨迹信息
+                if let gpxInfo = await dataService.fetchTrailGPXInfo(trailId: trail.id) {
+                    print("📍 获取到GPX信息: \(gpxInfo.fileName)")
+                    // 如果路线没有轨迹点数据，则下载并解析GPX文件
+                    if trail.gpxTrackPoints == nil || trail.gpxTrackPoints?.isEmpty == true {
+                        if let trackPoints = await dataService.downloadAndParseGPX(downloadUrl: gpxInfo.downloadUrl) {
+                            print("📍 解析到 \(trackPoints.count) 个轨迹点")
+                        }
+                    }
+                }
+            }
+        }
     }
     
     private var difficultyColor: Color {
@@ -541,41 +557,180 @@ struct ActionButtonsView: View {
 // MARK: - 路线地图预览组件
 struct TrailMapPreview: View {
     let trail: Trail
+    @EnvironmentObject var dataService: DataService
     @State private var region = MKCoordinateRegion(
-        center: CLLocationCoordinate2D(latitude: 39.9042, longitude: 116.4074), // 北京坐标
+        center: CLLocationCoordinate2D(latitude: 39.9042, longitude: 116.4074), // 默认北京坐标
         span: MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02)
     )
+    @State private var trackPoints: [GPXTrackPoint] = []
+    @State private var isLoading = false
     
     var body: some View {
         ZStack {
-            // 地图背景
-            Rectangle()
-                .fill(Color.green.opacity(0.3))
-                .overlay(
-                    VStack {
-                        Image(systemName: "map")
-                            .font(.system(size: 40))
-                            .foregroundColor(.green)
-                        Text("点击查看详细地图")
-                            .font(.caption)
-                            .foregroundColor(.green)
+            // 如果有真实的轨迹数据，显示地图
+            if !trackPoints.isEmpty {
+                // 计算地图中心点和范围
+                let center = calculateMapCenter(from: trackPoints)
+                let span = calculateMapSpan(from: trackPoints)
+                
+                Map(coordinateRegion: .constant(MKCoordinateRegion(center: center, span: span)), annotationItems: [trail]) { trail in
+                    MapAnnotation(coordinate: center) {
+                        VStack {
+                            Image(systemName: "mountain.2.fill")
+                                .font(.title2)
+                                .foregroundColor(.green)
+                                .background(
+                                    Circle()
+                                        .fill(.white)
+                                        .frame(width: 30, height: 30)
+                                )
+                            Text(trail.name)
+                                .font(.caption)
+                                .background(Color.white.opacity(0.8))
+                                .cornerRadius(4)
+                        }
                     }
-                )
-            
-            // 路线标记
-            VStack {
-                Spacer()
-                HStack {
-                    Spacer()
-                    Image(systemName: "mountain.2.fill")
-                        .font(.title2)
-                        .foregroundColor(.white)
-                        .padding(8)
-                        .background(Color.green)
-                        .clipShape(Circle())
-                        .padding(.trailing, 16)
-                        .padding(.bottom, 16)
                 }
+                .overlay(
+                    // 使用Path绘制轨迹线
+                    Path { path in
+                        guard trackPoints.count > 1 else { return }
+                        
+                        // 将坐标转换为屏幕坐标
+                        let points = trackPoints.map { point in
+                            let latRatio = (point.latitude - center.latitude) / span.latitudeDelta
+                            let lngRatio = (point.longitude - center.longitude) / span.longitudeDelta
+                            
+                            let x = (lngRatio + 0.5) * 200  // 200是地图宽度
+                            let y = (0.5 - latRatio) * 200   // 200是地图高度
+                            
+                            return CGPoint(x: x, y: y)
+                        }
+                        
+                        // 绘制轨迹线
+                        path.move(to: points[0])
+                        for i in 1..<points.count {
+                            path.addLine(to: points[i])
+                        }
+                    }
+                    .stroke(Color.green, lineWidth: 3)
+                )
+                        } else {
+                // 没有轨迹数据时显示占位符
+                Rectangle()
+                    .fill(Color.green.opacity(0.3))
+                    .overlay(
+                        VStack {
+                            if isLoading {
+                                ProgressView()
+                                    .scaleEffect(1.2)
+                                    .progressViewStyle(CircularProgressViewStyle(tint: .green))
+                                Text("正在加载轨迹数据...")
+                                    .font(.caption)
+                                    .foregroundColor(.green)
+                                    .padding(.top, 8)
+                            } else {
+                                Image(systemName: "map")
+                                    .font(.system(size: 40))
+                                    .foregroundColor(.green)
+                                Text("点击查看详细地图")
+                                    .font(.caption)
+                                    .foregroundColor(.green)
+                            }
+                        }
+                    )
+                
+                // 路线标记
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        Image(systemName: "mountain.2.fill")
+                            .font(.title2)
+                            .foregroundColor(.white)
+                            .padding(8)
+                            .background(Color.green)
+                            .clipShape(Circle())
+                            .padding(.trailing, 16)
+                            .padding(.bottom, 16)
+                    }
+                }
+            }
+        }
+        .onAppear {
+            // 加载轨迹数据
+            loadTrailGPXData()
+        }
+    }
+    
+    // 计算地图中心点
+    private func calculateMapCenter(from trackPoints: [GPXTrackPoint]) -> CLLocationCoordinate2D {
+        guard !trackPoints.isEmpty else {
+            return CLLocationCoordinate2D(latitude: 39.9042, longitude: 116.4074)
+        }
+        
+        let avgLat = trackPoints.map { $0.latitude }.reduce(0, +) / Double(trackPoints.count)
+        let avgLng = trackPoints.map { $0.longitude }.reduce(0, +) / Double(trackPoints.count)
+        
+        return CLLocationCoordinate2D(latitude: avgLat, longitude: avgLng)
+    }
+    
+    // 计算地图显示范围
+    private func calculateMapSpan(from trackPoints: [GPXTrackPoint]) -> MKCoordinateSpan {
+        guard trackPoints.count > 1 else {
+            return MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02)
+        }
+        
+        let lats = trackPoints.map { $0.latitude }
+        let lngs = trackPoints.map { $0.longitude }
+        
+        let latDelta = (lats.max()! - lats.min()!) * 1.2 // 增加20%边距
+        let lngDelta = (lngs.max()! - lngs.min()!) * 1.2
+        
+        return MKCoordinateSpan(
+            latitudeDelta: max(latDelta, 0.01), // 最小0.01度
+            longitudeDelta: max(lngDelta, 0.01)
+        )
+    }
+    
+    // 加载轨迹数据
+    private func loadTrailGPXData() {
+        guard !isLoading else { return }
+        isLoading = true
+        
+        print("🚀 开始加载轨迹数据，路线ID: \(trail.id)")
+        
+        Task {
+            // 获取GPX轨迹信息
+            if let gpxInfo = await dataService.fetchTrailGPXInfo(trailId: trail.id) {
+                print("📍 获取到GPX信息: \(gpxInfo.fileName)")
+                print("📍 下载URL: \(gpxInfo.downloadUrl)")
+                
+                // 下载并解析GPX文件
+                if let points = await dataService.downloadAndParseGPX(downloadUrl: gpxInfo.downloadUrl) {
+                    print("📍 解析到 \(points.count) 个轨迹点")
+                    print("📍 第一个点坐标: \(points.first?.coordinate.latitude ?? 0), \(points.first?.coordinate.longitude ?? 0)")
+                    
+                    await MainActor.run {
+                        self.trackPoints = points
+                        print("📍 轨迹点已更新到UI，当前数量: \(self.trackPoints.count)")
+                        
+                        // 更新地图区域
+                        let center = calculateMapCenter(from: points)
+                        let span = calculateMapSpan(from: points)
+                        self.region = MKCoordinateRegion(center: center, span: span)
+                        print("📍 地图区域已更新: 中心(\(center.latitude), \(center.longitude)), 范围(\(span.latitudeDelta), \(span.longitudeDelta))")
+                    }
+                } else {
+                    print("❌ 下载或解析GPX文件失败")
+                }
+            } else {
+                print("❌ 获取GPX信息失败")
+            }
+            
+            await MainActor.run {
+                self.isLoading = false
+                print("📍 加载完成，当前轨迹点数量: \(self.trackPoints.count)")
             }
         }
     }
@@ -687,7 +842,7 @@ struct TrailDifficultyCard: View {
         case .moderate:
             return "徒步鞋，登山杖，充足的水和食物，简单急救包"
         case .hard:
-            return "专业徒步鞋，登山杖，充足的水和食物，急救包，导航设备"
+            return "专业徒步鞋，登山杖，充足的水和食物，急救包，地图设备"
         }
     }
     
