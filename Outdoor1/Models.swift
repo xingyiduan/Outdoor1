@@ -317,3 +317,93 @@ struct GPXMetadata: Codable {
     let author: String?
     let time: String?
 } 
+
+// MARK: - 导入路线相关模型
+struct ImportedRoute: Identifiable, Codable {
+    let id: UUID
+    let name: String
+    let description: String
+    let source: String // 来源，如"小红书"
+    let sourceURL: String
+    let places: [Place]
+    let route: [GPXTrackPoint]
+    let createdAt: Date
+    let estimatedDistance: Double
+    let estimatedDuration: Int
+    
+    init(id: UUID = UUID(), name: String, description: String, source: String, sourceURL: String, places: [Place], route: [GPXTrackPoint], estimatedDistance: Double, estimatedDuration: Int) {
+        self.id = id
+        self.name = name
+        self.description = description
+        self.source = source
+        self.sourceURL = sourceURL
+        self.places = places
+        self.route = route
+        self.createdAt = Date()
+        self.estimatedDistance = estimatedDistance
+        self.estimatedDuration = estimatedDuration
+    }
+}
+
+struct Place: Identifiable, Codable {
+    let id: UUID
+    let name: String
+    let description: String?
+    let coordinate: CLLocationCoordinate2D
+    let address: String?
+    let category: PlaceCategory
+    let tags: [String]
+    
+    init(id: UUID = UUID(), name: String, description: String? = nil, coordinate: CLLocationCoordinate2D, address: String? = nil, category: PlaceCategory, tags: [String] = []) {
+        self.id = id
+        self.name = name
+        self.description = description
+        self.coordinate = coordinate
+        self.address = address
+        self.category = category
+        self.tags = tags
+    }
+}
+
+enum PlaceCategory: String, CaseIterable, Codable {
+    case restaurant = "restaurant"
+    case cafe = "cafe"
+    case attraction = "attraction"
+    case park = "park"
+    case shopping = "shopping"
+    case transportation = "transportation"
+    case other = "other"
+    
+    var displayName: String {
+        switch self {
+        case .restaurant: return "餐厅"
+        case .cafe: return "咖啡厅"
+        case .attraction: return "景点"
+        case .park: return "公园"
+        case .shopping: return "购物"
+        case .transportation: return "交通"
+        case .other: return "其他"
+        }
+    }
+    
+    var iconName: String {
+        switch self {
+        case .restaurant: return "fork.knife"
+        case .cafe: return "cup.and.saucer.fill"
+        case .attraction: return "star.fill"
+        case .park: return "leaf.fill"
+        case .shopping: return "bag.fill"
+        case .transportation: return "car.fill"
+        case .other: return "mappin"
+        }
+    }
+}
+
+// 小红书笔记解析结果
+struct XiaohongshuNote: Codable {
+    let title: String
+    let content: String
+    let places: [Place]
+    let tags: [String]
+    let images: [String]
+} 

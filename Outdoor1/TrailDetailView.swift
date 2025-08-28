@@ -220,15 +220,30 @@ struct ImageCarouselView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             TabView(selection: $currentIndex) {
-                ForEach(Array(images.enumerated()), id: \.offset) { index, imageName in
+                ForEach(Array(images.enumerated()), id: \.offset) { index, imageURL in
                     ZStack {
-                        Rectangle()
-                            .fill(Color.green.opacity(0.3))
-                            .overlay(
-                                Image(systemName: "mountain.2")
-                                    .font(.system(size: 60))
-                                    .foregroundColor(.green)
-                            )
+                        // 使用AsyncImage加载实际图片
+                        AsyncImage(url: URL(string: imageURL)) { image in
+                            image
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                        } placeholder: {
+                            // 加载中的占位符
+                            Rectangle()
+                                .fill(Color.green.opacity(0.3))
+                                .overlay(
+                                    VStack {
+                                        ProgressView()
+                                            .scaleEffect(1.2)
+                                            .progressViewStyle(CircularProgressViewStyle(tint: .green))
+                                        Text("正在加载图片...")
+                                            .font(.caption)
+                                            .foregroundColor(.green)
+                                            .padding(.top, 8)
+                                    }
+                                )
+                        }
+                        .clipped()
                         
                         // 图片指示器
                         VStack {
@@ -741,18 +756,21 @@ struct TrailDifficultyCard: View {
     let trail: Trail
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("难度详情")
-                .font(.headline)
+                .font(.title2)
+                .fontWeight(.bold)
+                .padding(.bottom, 4)
             
-            VStack(spacing: 16) {
+            VStack(spacing: 20) {
                 // 难度等级说明
-                HStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 16) {
                     Image(systemName: difficultyIcon)
-                        .font(.title2)
+                        .font(.title)
                         .foregroundColor(difficultyColor)
+                        .frame(width: 32, height: 32)
                     
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 6) {
                         Text(trail.difficulty.displayName)
                             .font(.title3)
                             .fontWeight(.bold)
@@ -761,47 +779,79 @@ struct TrailDifficultyCard: View {
                         Text(difficultyDescription)
                             .font(.subheadline)
                             .foregroundColor(.secondary)
+                            .lineSpacing(2)
                     }
                     
                     Spacer()
                 }
                 
                 // 适合人群
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("适合人群")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                    
-                    Text(suitablePeople)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "person.2.fill")
+                            .font(.system(size: 16))
+                            .foregroundColor(.blue)
+                            .frame(width: 20, height: 20)
+                        
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("适合人群")
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                            
+                            Text(suitablePeople)
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                                .lineSpacing(2)
+                        }
+                    }
                 }
                 
                 // 装备建议
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("装备建议")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                    
-                    Text(equipmentSuggestion)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "backpack.fill")
+                            .font(.system(size: 16))
+                            .foregroundColor(.orange)
+                            .frame(width: 20, height: 20)
+                        
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("装备建议")
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                            
+                            Text(equipmentSuggestion)
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                                .lineSpacing(2)
+                        }
+                    }
                 }
                 
                 // 注意事项
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("注意事项")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                    
-                    Text(importantNotes)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 16))
+                            .foregroundColor(.red)
+                            .frame(width: 20, height: 20)
+                        
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("注意事项")
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                            
+                            Text(importantNotes)
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                                .lineSpacing(2)
+                        }
+                    }
                 }
             }
-            .padding()
+            .padding(.horizontal, 20)
+            .padding(.vertical, 24)
             .background(Color(.systemGray6))
-            .cornerRadius(12)
+            .cornerRadius(16)
         }
     }
     
@@ -871,18 +921,21 @@ struct TrailSafetyCard: View {
     let trail: Trail
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
             Text("安全信息")
-                .font(.headline)
+                .font(.title2)
+                .fontWeight(.bold)
+                .padding(.bottom, 4)
             
-            VStack(spacing: 16) {
+            VStack(spacing: 20) {
                 // 安全等级
-                HStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 16) {
                     Image(systemName: "shield.fill")
-                        .font(.title2)
+                        .font(.title)
                         .foregroundColor(safetyColor)
+                        .frame(width: 32, height: 32)
                     
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 6) {
                         Text(safetyLevel)
                             .font(.title3)
                             .fontWeight(.bold)
@@ -891,58 +944,87 @@ struct TrailSafetyCard: View {
                         Text(safetyDescription)
                             .font(.subheadline)
                             .foregroundColor(.secondary)
+                            .lineSpacing(2)
                     }
                     
                     Spacer()
                 }
                 
                 // 紧急联系
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("紧急联系")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                    
-                    VStack(spacing: 8) {
-                        HStack {
-                            Image(systemName: "phone.fill")
-                                .foregroundColor(.red)
-                            Text("救援电话: 110")
-                                .font(.subheadline)
-                        }
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "phone.circle.fill")
+                            .font(.system(size: 16))
+                            .foregroundColor(.red)
+                            .frame(width: 20, height: 20)
                         
-                        HStack {
-                            Image(systemName: "phone.fill")
-                                .foregroundColor(.red)
-                            Text("急救电话: 120")
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("紧急联系")
                                 .font(.subheadline)
-                        }
-                        
-                        HStack {
-                            Image(systemName: "phone.fill")
-                                .foregroundColor(.red)
-                            Text("消防电话: 119")
-                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                            
+                            VStack(spacing: 10) {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "phone.fill")
+                                        .font(.system(size: 14))
+                                        .foregroundColor(.red)
+                                        .frame(width: 16, height: 16)
+                                    Text("救援电话: 110")
+                                        .font(.subheadline)
+                                        .foregroundColor(.secondary)
+                                }
+                                
+                                HStack(spacing: 12) {
+                                    Image(systemName: "phone.fill")
+                                        .font(.system(size: 14))
+                                        .foregroundColor(.red)
+                                        .frame(width: 16, height: 16)
+                                    Text("急救电话: 120")
+                                        .font(.subheadline)
+                                        .foregroundColor(.secondary)
+                                }
+                                
+                                HStack(spacing: 12) {
+                                    Image(systemName: "phone.fill")
+                                        .font(.system(size: 14))
+                                        .foregroundColor(.red)
+                                        .frame(width: 16, height: 16)
+                                    Text("消防电话: 119")
+                                        .font(.subheadline)
+                                        .foregroundColor(.secondary)
+                                }
+                            }
                         }
                     }
                 }
                 
                 // 安全提醒
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("安全提醒")
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                    
-                    VStack(alignment: .leading, spacing: 6) {
-                        SafetyTipRow(icon: "exclamationmark.triangle.fill", text: "徒步前查看天气预报")
-                        SafetyTipRow(icon: "person.2.fill", text: "建议结伴而行，不要单独行动")
-                        SafetyTipRow(icon: "clock.fill", text: "合理安排时间，避免天黑后徒步")
-                        SafetyTipRow(icon: "location.fill", text: "保持手机信号畅通，告知家人行程")
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 16))
+                            .foregroundColor(.orange)
+                            .frame(width: 20, height: 20)
+                        
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("安全提醒")
+                                .font(.subheadline)
+                                .fontWeight(.semibold)
+                            
+                            VStack(alignment: .leading, spacing: 8) {
+                                SafetyTipRow(icon: "exclamationmark.triangle.fill", text: "徒步前查看天气预报")
+                                SafetyTipRow(icon: "person.2.fill", text: "建议结伴而行，不要单独行动")
+                                SafetyTipRow(icon: "clock.fill", text: "合理安排时间，避免天黑后徒步")
+                                SafetyTipRow(icon: "location.fill", text: "保持手机信号畅通，告知家人行程")
+                            }
+                        }
                     }
                 }
             }
-            .padding()
+            .padding(.horizontal, 20)
+            .padding(.vertical, 24)
             .background(Color(.systemGray6))
-            .cornerRadius(12)
+            .cornerRadius(16)
         }
     }
     
@@ -976,14 +1058,16 @@ struct SafetyTipRow: View {
     let text: String
     
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 12))
+                .font(.system(size: 14))
                 .foregroundColor(.orange)
+                .frame(width: 16, height: 16)
             
             Text(text)
                 .font(.subheadline)
                 .foregroundColor(.secondary)
+                .lineSpacing(1)
         }
     }
 }
